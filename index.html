@@ -9,14 +9,14 @@
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     
     <!-- CSS Link -->
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="center-wrapper">
         <div class="container">
             <div id="offlineNotice" class="no-internet-box">
                 <h3>⚠️আপনার ইন্টারনেট বন্ধ⚠️</h3>
-                <p style="margin-bottom: 0; color: #fff; position: relative; z-index: 3;">দয়া করে ইন্টারনেট চালু করুন।</p>
+                <p style="margin-bottom: 0; color: #fff; position: relative; z-index: 3;">দয়া করে ইন্টারনেট চালু করুন。</p>
             </div>
             
             <div id="normalContent">
@@ -31,7 +31,7 @@
                     </div>
                     <div class="logo-container">
                         <div class="loader-ring" id="mainLogoLoader"></div>
-                        <img id="dynamicLogo" src="" alt="Logo" class="static-logo" style="display:none;">
+                        <img id="dynamicLogo" src="" alt="Logo" class="static-logo">
                     </div>
                 </div>
                 
@@ -42,17 +42,17 @@
                 
                 <p id="subText" style="display:none;">পুরাতন একাউন্ট লগ ইন দিন<br>অ্যাকাউন্ট না থাকলে অ্যাকাউন্ট নতুন ভাবে তৈরি করুন</p>
                 
-                <a href="#" id="redirectBtn" class="btn" style="display:none;">সরাসরি প্রবেশ করুন</a>
+                <a href="#" id="redirectBtn" class="btn">সরাসরি প্রবেশ করুন</a>
                 
-                <div id="videoContainer" class="video-wrapper" style="display:none;">
+                <div id="videoContainer" class="video-wrapper">
                     <video id="myVideoPlayer" controls preload="auto" playsinline></video>
                 </div>
 
-                <div id="mediaBoxContainer" class="media-box-wrapper" style="display:none;">
+                <div id="mediaBoxContainer" class="media-box-wrapper">
                     <div class="media-box-content">
-                        <img id="mediaImage" src="" alt="Dynamic Photo" style="display:none;">
-                        <video id="mediaVideo" controls preload="auto" playsinline style="display:none;"></video>
-                        <iframe id="mediaYoutube" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        <img id="mediaImage" src="" alt="Dynamic Photo">
+                        <video id="mediaVideo" controls preload="auto" playsinline></video>
+                        <iframe id="mediaYoutube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                     </div>
                 </div>
                 <br>
@@ -61,6 +61,6 @@
     </div>
 
     <!-- JavaScript Link -->
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="app.js"></script>
 </body>
 </html>
