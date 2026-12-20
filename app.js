@@ -1,7 +1,7 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+Import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
 import { getDatabase, ref, runTransaction, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 let redirectTimeout;
 window.dynamicTargetUrl = "";
@@ -78,12 +78,11 @@ const urlParams = new URLSearchParams(window.location.search);
 let pageId = urlParams.get('id');
 if (!pageId || pageId.trim() === '') {
     pageId = '1';
-} else {
-    pageId = pageId.trim();
 }
 
 const pageRef = ref(db, 'dynamic_pages/' + pageId);
 
+// Local date (UTC এর বদলে লোকাল দিন/মাস ব্যবহার করলে 2026-12-20/21 মিলবে)
 const now = new Date();
 const yyyy = now.getFullYear();
 const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -96,36 +95,33 @@ function incrementPath(path) {
     runTransaction(targetRef, (currentVal) => {
         const num = typeof currentVal === 'number' ? currentVal : 0;
         return num + 1;
-    }).then((res) => {
-        if (!res.committed) {
-            console.warn('Transaction not committed at:', path);
-        }
     }).catch((err) => {
         console.error('Counter failed at ' + path + ':', err);
     });
 }
 
-let hasTrackedInThisPageLoad = false;
 function trackPageVisit() {
-    if (hasTrackedInThisPageLoad) return;
     if (!navigator.onLine) return;
-    hasTrackedInThisPageLoad = true;
+    // প্রতি লোডে একবার কাউন্ট করতে sessionStorage গার্ড
+    const guardKey = `counted_${pageId}_${todayDate}`;
+    if (sessionStorage.getItem(guardKey)) return;
+    sessionStorage.setItem(guardKey, '1');
 
     incrementPath(`dynamic_pages/${pageId}/total`);
     incrementPath(`dynamic_pages/${pageId}/months/${currentMonth}`);
     incrementPath(`dynamic_pages/${pageId}/days/${todayDate}`);
 }
 
-// ইউজার লগইন থাকলে সেটাই ধরবে, না থাকলে Anonymous Auth দিয়ে লগইন করিয়ে কাউন্ট করবে
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        trackPageVisit();
-    } else {
-        signInAnonymously(auth).catch((err) => {
-            console.error('Anonymous sign-in failed:', err);
+// Auth নিশ্চিত করে কাউন্ট চালানো (Firebase Console-এ Anonymous Auth চালু রাখতে হবে)
+if (auth.currentUser) {
+    trackPageVisit();
+} else {
+    signInAnonymously(auth)
+        .then(() => trackPageVisit())
+        .catch((err) => {
+            console.error('Auth failed:', err);
         });
-    }
-});
+}
 
 onValue(pageRef, (snapshot) => {
     const data = snapshot.val();
