@@ -21,11 +21,11 @@ function checkInternet() {
     const normalContent = document.getElementById('normalContent');
     if (!navigator.onLine) {
         clearTimeout(redirectTimeout);
-        offlineNotice.style.display = 'block';
-        normalContent.style.display = 'none';
+        if (offlineNotice) offlineNotice.style.display = 'block';
+        if (normalContent) normalContent.style.display = 'none';
     } else {
-        offlineNotice.style.display = 'none';
-        normalContent.style.display = 'block';
+        if (offlineNotice) offlineNotice.style.display = 'none';
+        if (normalContent) normalContent.style.display = 'block';
         startRedirectTimer();
     }
 }
@@ -58,6 +58,7 @@ const mediaVideo = document.getElementById('mediaVideo');
 if (myVideoPlayer) myVideoPlayer.onloadedmetadata = handleVideoScale;
 if (mediaVideo) mediaVideo.onloadedmetadata = handleVideoScale;
 
+// Firebase configuration
 const firebaseConfig = {
     apiKey: "AIzaSyCiELBv1BL1TIzcv1cQf44bkqP2fkOOMR4",
     authDomain: "bari-5ba78.firebaseapp.com",
@@ -75,61 +76,87 @@ const auth = getAuth(app);
 const db = getDatabase(app);
 
 const urlParams = new URLSearchParams(window.location.search);
-let pageId = urlParams.get('id');
-if (!pageId || pageId.trim() === '') {
-    pageId = '1';
+let rawPageId = urlParams.get('id');
+if (!rawPageId || rawPageId.trim() === '') {
+    rawPageId = '1';
 }
-// Firebase path-এ অবৈধ ক্যারেক্টার এড়াতে নিরাপদ রাখা
-pageId = encodeURIComponent(pageId.trim());
-
+const pageId = encodeURIComponent(rawPageId.trim());
 const pageRef = ref(db, 'dynamic_pages/' + pageId);
 
 const dateObj = new Date();
 const todayDate = dateObj.toISOString().split('T')[0]; // YYYY-MM-DD
 const currentMonth = todayDate.substring(0, 7); // YYYY-MM
 
+function hideLoaderRing() {
+    const loader = document.getElementById('mainLogoLoader');
+    if (loader) loader.style.display = 'none';
+}
+
+function setStatusHeading(text) {
+    hideLoaderRing();
+    const heading = document.getElementById('dynamicHeading');
+    if (heading) heading.innerText = text;
+}
+
 function renderPageData(data) {
+    hideLoaderRing();
     if (!data) return;
 
     if (data.site_name) {
-        document.getElementById('siteBrowserTitle').innerText = data.site_name;
-        document.getElementById('dynamicHeading').innerHTML = `<br>${data.site_name}<br>প্রবেশ করা হচ্ছে<br>10 সেকেন্ড অপেক্ষা করুন।`;
-        document.getElementById('subText').style.display = 'block';
+        const titleEl = document.getElementById('siteBrowserTitle');
+        const headingEl = document.getElementById('dynamicHeading');
+        const subTextEl = document.getElementById('subText');
+
+        if (titleEl) titleEl.innerText = data.site_name;
+        if (headingEl) {
+            headingEl.innerHTML = `<br>${data.site_name}<br>প্রবেশ করা হচ্ছে<br>10 সেকেন্ড অপেক্ষা করুন।`;
+        }
+        if (subTextEl) subTextEl.style.display = 'block';
     }
 
     if (data.logo_url && data.logo_url.trim() !== "") {
         const logoImg = document.getElementById('dynamicLogo');
-        logoImg.src = data.logo_url;
-        logoImg.style.display = 'block';
+        if (logoImg) {
+            logoImg.src = data.logo_url;
+            logoImg.style.display = 'block';
+        }
     }
 
-    document.getElementById('vis-today').innerText = (data.days && data.days[todayDate]) ? data.days[todayDate] : 0;
-    document.getElementById('vis-month').innerText = (data.months && data.months[currentMonth]) ? data.months[currentMonth] : 0;
-    document.getElementById('vis-total').innerText = data.total || 0;
+    const todayEl = document.getElementById('vis-today');
+    const monthEl = document.getElementById('vis-month');
+    const totalEl = document.getElementById('vis-total');
+
+    if (todayEl) todayEl.innerText = (data.days && data.days[todayDate]) ? data.days[todayDate] : 0;
+    if (monthEl) monthEl.innerText = (data.months && data.months[currentMonth]) ? data.months[currentMonth] : 0;
+    if (totalEl) totalEl.innerText = data.total || 0;
 
     if (data.redirect_url && data.redirect_url.trim() !== "") {
         window.dynamicTargetUrl = data.redirect_url;
         const rBtn = document.getElementById('redirectBtn');
-        rBtn.href = window.dynamicTargetUrl;
-        rBtn.style.display = 'inline-block';
+        if (rBtn) {
+            rBtn.href = window.dynamicTargetUrl;
+            rBtn.style.display = 'inline-block';
+        }
         startRedirectTimer();
     }
 
     if (data.video_url && data.video_url.trim() !== "") {
         const videoContainer = document.getElementById('videoContainer');
         const videoPlayer = document.getElementById('myVideoPlayer');
-        videoContainer.style.display = 'block';
+        if (videoContainer) videoContainer.style.display = 'block';
 
-        if (data.video_url.includes('.m3u8')) {
-            if (window.Hls && Hls.isSupported()) {
-                const hls = new Hls();
-                hls.loadSource(data.video_url);
-                hls.attachMedia(videoPlayer);
-            } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+        if (videoPlayer) {
+            if (data.video_url.includes('.m3u8')) {
+                if (window.Hls && Hls.isSupported()) {
+                    const hls = new Hls();
+                    hls.loadSource(data.video_url);
+                    hls.attachMedia(videoPlayer);
+                } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                    videoPlayer.src = data.video_url;
+                }
+            } else {
                 videoPlayer.src = data.video_url;
             }
-        } else {
-            videoPlayer.src = data.video_url;
         }
     }
 
@@ -139,38 +166,42 @@ function renderPageData(data) {
         const mediaVideoEl = document.getElementById('mediaVideo');
         const mediaYoutube = document.getElementById('mediaYoutube');
 
-        mediaBoxContainer.style.display = 'block';
-        mediaImage.style.display = 'none';
-        mediaVideoEl.style.display = 'none';
-        mediaYoutube.style.display = 'none';
+        if (mediaBoxContainer) mediaBoxContainer.style.display = 'block';
+        if (mediaImage) mediaImage.style.display = 'none';
+        if (mediaVideoEl) mediaVideoEl.style.display = 'none';
+        if (mediaYoutube) mediaYoutube.style.display = 'none';
 
         const rawUrl = data.extra_media_url.trim();
         const lowerUrl = rawUrl.toLowerCase();
 
         if (lowerUrl.includes('facebook.com') || lowerUrl.includes('fb.watch')) {
-            mediaYoutube.style.display = 'block';
-            mediaYoutube.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(rawUrl) + '&show_text=false';
+            if (mediaYoutube) {
+                mediaYoutube.style.display = 'block';
+                mediaYoutube.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(rawUrl) + '&show_text=false';
+            }
         } else if (lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) {
-            mediaYoutube.style.display = 'block';
             const ytRegex = /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|.*[?&]v=))([\w-]{11})/i;
             const match = rawUrl.match(ytRegex);
-            if (match && match[1]) {
+            if (match && match[1] && mediaYoutube) {
+                mediaYoutube.style.display = 'block';
                 mediaYoutube.src = 'https://www.youtube.com/embed/' + match[1];
             }
         } else if (lowerUrl.includes('.mp4') || lowerUrl.includes('.m3u8') || lowerUrl.includes('.webm') || lowerUrl.includes('.ogg')) {
-            mediaVideoEl.style.display = 'block';
-            if (lowerUrl.includes('.m3u8')) {
-                if (window.Hls && Hls.isSupported()) {
-                    const mediaHls = new Hls();
-                    mediaHls.loadSource(rawUrl);
-                    mediaHls.attachMedia(mediaVideoEl);
-                } else if (mediaVideoEl.canPlayType('application/vnd.apple.mpegurl')) {
+            if (mediaVideoEl) {
+                mediaVideoEl.style.display = 'block';
+                if (lowerUrl.includes('.m3u8')) {
+                    if (window.Hls && Hls.isSupported()) {
+                        const mediaHls = new Hls();
+                        mediaHls.loadSource(rawUrl);
+                        mediaHls.attachMedia(mediaVideoEl);
+                    } else if (mediaVideoEl.canPlayType('application/vnd.apple.mpegurl')) {
+                        mediaVideoEl.src = rawUrl;
+                    }
+                } else {
                     mediaVideoEl.src = rawUrl;
                 }
-            } else {
-                mediaVideoEl.src = rawUrl;
             }
-        } else {
+        } else if (mediaImage) {
             mediaImage.style.display = 'block';
             mediaImage.src = rawUrl;
             mediaImage.onload = function () {
@@ -190,11 +221,13 @@ function renderPageData(data) {
             };
         }
     } else {
-        document.getElementById('mediaBoxContainer').style.display = 'none';
+        const mediaBoxContainer = document.getElementById('mediaBoxContainer');
+        if (mediaBoxContainer) mediaBoxContainer.style.display = 'none';
     }
 }
 
 let hasCountedThisSession = false;
+let hasSubscribedToPage = false;
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -203,12 +236,34 @@ onAuthStateChanged(auth, async (user) => {
                 await signInAnonymously(auth);
             } catch (err) {
                 console.error("Anonymous auth failed:", err);
+                setStatusHeading("লগইন করা যাচ্ছে না: " + err.message);
             }
         }
         return;
     }
 
-    // ইউজার এখন লগইন অবস্থায় আছে (uid: user.uid)
+    if (!hasSubscribedToPage) {
+        hasSubscribedToPage = true;
+
+        onValue(pageRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                renderPageData(data);
+            } else {
+                setStatusHeading(`এই আইডি (${rawPageId}) ডাটাবেসে পাওয়া যায়নি!`);
+                const todayEl = document.getElementById('vis-today');
+                const monthEl = document.getElementById('vis-month');
+                const totalEl = document.getElementById('vis-total');
+                if (todayEl) todayEl.innerText = "0";
+                if (monthEl) monthEl.innerText = "0";
+                if (totalEl) totalEl.innerText = "0";
+            }
+        }, (error) => {
+            console.error("Database Read Error:", error);
+            setStatusHeading("ডেটা লোড হচ্ছে না: " + error.message);
+        });
+    }
+
     const sessionKey = `counted_${pageId}_${todayDate}`;
     if (navigator.onLine && !hasCountedThisSession && !sessionStorage.getItem(sessionKey)) {
         hasCountedThisSession = true;
@@ -239,8 +294,4 @@ onAuthStateChanged(auth, async (user) => {
             console.error("Counter transaction failed:", err);
         });
     }
-
-    onValue(pageRef, (snapshot) => {
-        renderPageData(snapshot.val());
-    });
 });
